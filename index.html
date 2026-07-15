@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เกมคณิตคิดเร็ว ม.4 (20 ข้อจบ พร้อมเฉลย)</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .game-box {
+            background: #1e293b;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            text-align: center;
+            max-width: 480px;
+            width: 100%;
+            border: 1px solid #334155;
+        }
+        h1 { color: #38bdf8; margin-bottom: 5px; font-size: 28px; }
+        .subtitle { color: #94a3b8; font-size: 14px; margin-bottom: 20px; }
+        .score-time {
+            display: flex;
+            justify-content: space-between;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        #timer { color: #f43f5e; }
+        #score { color: #4ade80; }
+        #question-counter { color: #38bdf8; }
+        .question {
+            font-size: 42px;
+            font-weight: bold;
+            color: #f1f5f9;
+            margin: 25px 0;
+            min-height: 60px;
+        }
+        .question sup { font-size: 24px; }
+        .choices-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .choice-btn {
+            background-color: #334155;
+            color: #f8fafc;
+            border: 2px solid #475569;
+            padding: 15px;
+            font-size: 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .choice-btn:hover:not([disabled]) {
+            background-color: #475569;
+            border-color: #38bdf8;
+        }
+        .choice-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .start-btn {
+            background-color: #38bdf8;
+            color: #0f172a;
+            border: none;
+            padding: 12px 25px;
+            font-size: 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+        }
+        .start-btn:hover { background-color: #7dd3fc; }
+        .message { font-weight: bold; margin-top: 15px; font-size: 18px; white-space: pre-line; }
+        .feedback-box {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-box">
+    <h1>⚡ คณิตคิดเร็ว ม.4 (20 ข้อ)</h1>
+    <div class="subtitle">ตอบผิดไม่ตกรอบ มีเฉลยบอกทุกข้อ เล่นจบสรุปผลละเอียด</div>
+    
+    <div class="score-time">
+        <span id="question-counter">ข้อที่: 0/20</span>
+        <span id="score">ถูก: 0</span>
+        <span id="timer">เวลา: 10s</span>
+    </div>
+    
+    <div id="game-area">
+        <div class="question" id="question">พร้อมลุยไหม?</div>
+        
+        <div class="choices-grid">
+            <button class="choice-btn" onclick="checkAnswer(this)" disabled>-</button>
+            <button class="choice-btn" onclick="checkAnswer(this)" disabled>-</button>
+            <button class="choice-btn" onclick="checkAnswer(this)" disabled>-</button>
+            <button class="choice-btn" onclick="checkAnswer(this)" disabled>-</button>
+        </div>
+
+        <button id="action-btn" class="start-btn" onclick="startGame()">เริ่มเล่นเกม</button>
+        <div id="feedback" class="feedback-box"></div>
+        <div class="message" id="message"></div>
+    </div>
+</div>
+
+<script>
+    let scoreCorrect = 0;   // นับข้อที่ถูก
+    let scoreWrong = 0;     // นับข้อที่ผิด
+    let scoreTimeout = 0;   // นับข้อที่หมดเวลา
+    let currentQuestion = 0;
+    const totalQuestions = 20;
+    let timeLeft = 10;
+    let timerInterval;
+    let correctAnswer = 0;
+    let isPlaying = false;
+
+    function startGame() {
+        isPlaying = true;
+        scoreCorrect = 0;
+        scoreWrong = 0;
+        scoreTimeout = 0;
+        currentQuestion = 0;
+        
+        document.getElementById('score').innerText = "ถูก: " + scoreCorrect;
+        document.getElementById('question-counter').innerText = `ข้อที่: ${currentQuestion}/${totalQuestions}`;
+        document.getElementById('action-btn').style.display = "none";
+        document.getElementById('feedback').style.display = "none";
+        document.getElementById('message').innerText = "";
+        
+        let choiceBtns = document.querySelectorAll('.choice-btn');
+        choiceBtns.forEach(btn => btn.disabled = false);
+
+        nextQuestion();
+    }
+
+    function nextQuestion() {
+        currentQuestion++;
+        if (currentQuestion > totalQuestions) {
+            endGame();
+            return;
+        }
+
+        document.getElementById('question-counter').innerText = `ข้อที่: ${currentQuestion}/${totalQuestions}`;
+        generateQuestionM4();
+    }
+
+    function generateQuestionM4() {
+        clearInterval(timerInterval);
+        timeLeft = 10; 
+        document.getElementById('timer').innerText = "เวลา: " + timeLeft + "s";
+
+        // สุ่มโจทย์คณิต ม.4
+        let type = Math.floor(Math.random() * 3);
+        let qText = "";
+
+        if (type === 0) {
+            let bases = [2, 3, 4, 5, 6, 7, 11, 12, 13, 15];
+            let base = bases[Math.floor(Math.random() * bases.length)];
+            let exp = 2;
+            if (base === 2) exp = Math.floor(Math.random() * 4) + 3; 
+            else if (base === 3) exp = Math.floor(Math.random() * 2) + 3; 
+            else if (base === 4 || base === 5) exp = 3; 
+            
+            correctAnswer = Math.pow(base, exp);
+            qText = `${base}<sup>${exp}</sup>`;
+            
+        } else if (type === 1) {
+            let roots = [16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196, 225, 256, 625];
+            let target = roots[Math.floor(Math.random() * roots.length)];
+            correctAnswer = Math.sqrt(target);
+            qText = `√${target}`;
+            
+        } else if (type === 2) {
+            let xOptions = [4, 5, 6, 7, 8, 9, 10, 11, 12, 15];
+            let xVal = xOptions[Math.floor(Math.random() * xOptions.length)];
+            let cVal = xVal * xVal;
+            correctAnswer = xVal;
+            qText = `x<sup>2</sup> = ${cVal} , x > 0`;
+        }
+
+        document.getElementById('question').innerHTML = qText;
+        makeChoices(correctAnswer);
+
+        // เปิดให้คลิกปุ่มช้อยส์ได้ใหม่ในข้อนี้
+        let choiceBtns = document.querySelectorAll('.choice-btn');
+        choiceBtns.forEach(btn => btn.disabled = false);
+
+        timerInterval = setInterval(function() {
+            timeLeft--;
+            document.getElementById('timer').innerText = "เวลา: " + timeLeft + "s";
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                scoreTimeout++;
+                showFeedback(false, "⌛ หมดเวลา! เฉลยคือ: " + correctAnswer);
+            }
+        }, 1000);
+    }
+
+    function makeChoices(correct) {
+        let choices = [correct];
+        while(choices.length < 4) {
+            let offset = Math.floor(Math.random() * 20) - 10; 
+            let fakeAns = correct + offset;
+            if(fakeAns > 0 && !choices.includes(fakeAns)) {
+                choices.push(fakeAns);
+            }
+        }
+        choices.sort(() => Math.random() - 0.5);
+
+        let choiceBtns = document.querySelectorAll('.choice-btn');
+        for(let i = 0; i < 4; i++) {
+            choiceBtns[i].innerText = choices[i];
+        }
+    }
+
+    function checkAnswer(btn) {
+        if (!isPlaying) return;
+        clearInterval(timerInterval); // หยุดเวลาชั่วคราวเพื่อเฉลย
+        
+        // ล็อกปุ่มช้อยส์ชั่วคราวไม่ให้กดซ้ำตอนเฉลย
+        let choiceBtns = document.querySelectorAll('.choice-btn');
+        choiceBtns.forEach(b => b.disabled = true);
+
+        let chosenAnswer = parseInt(btn.innerText);
+        
+        if (chosenAnswer === correctAnswer) {
+            scoreCorrect++;
+            document.getElementById('score').innerText = "ถูก: " + scoreCorrect;
+            showFeedback(true, "✅ ถูกต้อง!");
+        } else {
+            scoreWrong++;
+            showFeedback(false, `❌ ผิด! คำตอบที่ถูกคือ ${correctAnswer}`);
+        }
+    }
+
+    // ฟังก์ชันแสดงกล่องเฉลย 1 วินาที ก่อนไปข้อถัดไป
+    function showFeedback(isCorrect, text) {
+        let fb = document.getElementById('feedback');
+        fb.style.display = "block";
+        if(isCorrect) {
+            fb.style.backgroundColor = "#2ecc71";
+            fb.style.color = "white";
+        } else {
+            fb.style.backgroundColor = "#e74c3c";
+            fb.style.color = "white";
+        }
+        fb.innerText = text;
+
+        // รอ 1 วินาที (1000 มิลลิวินาที) แล้วค่อยเปลี่ยนข้อ
+        setTimeout(function() {
+            fb.style.display = "none";
+            nextQuestion();
+        }, 1000);
+    }
+
+    function endGame() {
+        isPlaying = false;
+        clearInterval(timerInterval);
+        
+        let choiceBtns = document.querySelectorAll('.choice-btn');
+        choiceBtns.forEach(btn => btn.disabled = true);
+        
+        let rating = "";
+        let color = "";
+        
+        if (scoreCorrect >= 18) {
+            rating = "🏆 ระดับ: เทพคณิตศาสตร์ ม.4 (Excellent!)";
+            color = "#4ade80";
+        } else if (scoreCorrect >= 14) {
+            rating = "🥈 ระดับ: เก่งมาก (Good job!)";
+            color = "#38bdf8";
+        } else if (scoreCorrect >= 10) {
+            rating = "🥉 ระดับ: พอใช้ (Fair)";
+            color = "#eab308";
+        } else {
+            rating = "⚠️ ระดับ: ต้องปรับปรุง (Needs Improvement)";
+            color = "#f43f5e";
+        }
+        
+        document.getElementById('question').innerHTML = "จบเกม!";
+        document.getElementById('message').style.color = color;
+        
+        // สรุปคะแนนอย่างละเอียดตามที่คุณต้องการ
+        document.getElementById('message').innerText = 
+            `📊 สรุปผลการประเมิน (เต็ม 20 ข้อ)\n` +
+            `----------------------------------\n` +
+            `⭕ ตอบถูกทั้งหมด: ${scoreCorrect} ข้อ\n` +
+            `❌ ตอบผิดทั้งหมด: ${scoreWrong} ข้อ\n` +
+            `⏳ หมดเวลา/ข้าม: ${scoreTimeout} ข้อ\n\n` +
+            `${rating}`;
+        
+        let actionBtn = document.getElementById('action-btn');
+        actionBtn.style.display = "block";
+        actionBtn.innerText = "เล่นใหม่อีกครั้ง";
+    }
+</script>
+
+</body>
+</html>
